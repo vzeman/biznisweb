@@ -109,6 +109,15 @@ Use `PROJECT_STATE.md` only for this repo plus short integration notes.
 
 ## ROY and VEVO report image release and dated regeneration
 
+Weather is optional analytical enrichment. If its exact source identity is
+`weather` and it fails, its original status/health stay visible and
+`optional_sources_unavailable` names it; unavailable weather-dependent analysis
+is omitted and overall health is a warning. This alone does not mark verified
+financial reporting partial. Order, credit-note, Google/Meta and unknown future
+source failures remain blocking, as do every financial QA error, failure count
+and per-period/date check. Do not repair a weather outage by changing historical
+sales, filling weather values or disabling the publication validator.
+
 For a VEVO data refresh on the already deployed image, use
 `python scripts/vevo_report_current_rerun.py --help` from clean, synchronized
 `main`. Bind the controller commit separately from the deployed image's source
