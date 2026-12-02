@@ -1,3 +1,23 @@
+## 2026-12-02 - ROY repair merged; source API error stopped production release
+
+Date: 2026-12-02 Europe/Bratislava
+Repo: vzeman/biznisweb
+Branch: codex/roy-refresh-failed-source-state-20261202 (documentation only)
+
+What changed: Weather repair PR #677 passed all six checks and merged as ed1905039169b396bdee5666044bba334483d2c1. Exact build 46913823834 succeeded and published image sha256:efe6cee8296b7f4a49dd619dc5877a872dd08f7fb846644824dba749a2cd2d4f. Release 1c279d7fec8248b6a1406fba52e1c9e8 attempted the isolated ROY probe through 1 December, but a separate BizniWeb inventory read returned a non-JSON error page. The probe stopped before promotion or a live report run. The weather repair is in Git but is NOT deployed to the ordinary ROY schedule; fresh publication remains incomplete. Per the owner's stop-on-error instruction, no further implementation, deployment or automatic retry was performed after this failure.
+
+What is verified: Instance N/A:Fargate, candidate definition roy-reporting-daily:85, task 5cbc92624aa64543afe576055815b4aa, private IP 172.31.39.218, service roy-daily-report-email, path /app and exact candidate image passed host/localhost verification before provider processing. The native exception is gql.transport.exceptions.TransportProtocolError in export_orders._build_period_switcher_bundle -> fetch_product_inventory_snapshot -> _execute_graphql: the server returned a plain error page instead of a GraphQL JSON result. This is not a successful financial report or a new weather QA result.
+
+Restoration: At 2026-12-02T15:43:35.878368Z the controller recorded failed-before-live-restored. Independent readback confirms scheduler ENABLED at 01:30 Europe/Bratislava on the original definition :84 and original image sha256:84b4eaa12dba2edc8951d523bff315a762ac1c03cbf839b2ec1798fb027af1fa; candidate :85 is INACTIVE, its temporary role is absent, lease is released, no ROY task is running and all 12 protected schedules match preflight. No live dispatch or publication occurred. The pointer remains generation 20261130T005426Z with ETag da4c5a4cbd66545c1908cd0934ff5b35, covering through 29 November. No report email, invoice, source-order or stock mutation was performed. No final visual UI test followed the failed release.
+
+Evidence: Existing private receipts are under data/roy/reporting/image-releases/1c279d7fec8248b6a1406fba52e1c9e8/. Terminal receipt 0013-failed-before-live-restored.json SHA256 is 99e4ec59fb91430fc3882b754eaedfbcbc79174ab48bcfd4a93fb6c1e384ab64. Probe diagnostic artifacts/diagnostics/data_quality.json SHA256 is 21d2b42748948670ba9f40a0396cae31e27ba645232e32dcc34322645f22f77e; it is an envelope of quality-read status/publication diagnostics, not a passed generation. Full native failure logs remain in the existing CloudWatch stream ecs/reporting/5cbc92624aa64543afe576055815b4aa. No raw customer data, credentials or new raw local archive was saved.
+
+Process closure: Finite controller PID 11740 and parent shell PID 25964 ended naturally. Independent process and listening-port checks found both absent and zero owned listeners. No local server, worker or tunnel was started. App Runner and the original ordinary schedule remain intentionally running.
+
+Known issues: The live dashboard still lacks 30 November and 1 December. A non-JSON native product-inventory response is now the blocking source failure. Do not mask it as healthy inventory or weaken financial/source quality checks. The ordinary pinned image still has the original weather dependency until a later release succeeds.
+
+Next exact step: Await owner direction after this reported failure. A resumed recovery must diagnose and safely handle the native non-JSON inventory response, then use a fresh reviewed release and host gates through the requested complete date. Do not replay the failed release ID, force-release a lease, manually promote its artifacts, or report the dashboard fixed before fresh live HTTP/data verification.
+
 ## 2026-12-02 - ROY dashboard publication blocked by optional weather
 
 Date: 2026-12-02 Europe/Bratislava
