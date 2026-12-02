@@ -1,3 +1,14 @@
+## 2026-12-02 - ROY complete catalog recovery verified, production refresh pending
+
+Date: 2026-12-02 Europe/Bratislava
+Repo: vzeman/biznisweb
+Branch: codex/roy-api-validation-handoff-20261202 (documentation only; hold merge during release)
+What changed: Repair PR #679 merged as 09805038e9b54de06a591e6b9c7eb6da5b714f4b. Exact ECR build 46930788910 succeeded with digest sha256:235b081a4919541d82cf4cc45fa37382589ada62c9bc9a89202fdbc8ed9c60f4. The complete native query-only catalog diagnostic succeeded: 492 pages, 4,914 unique products, 5,361 warehouse rows, terminal snapshot cached in memory only. It used the stricter initial 1,200-second budget; production has 1,800 seconds of bounded headroom. No source mutation, raw customer archive or credential file was created.
+What is verified: 2,623 local tests pass (3 skipped), QA smoke, security CI, changed-test lint, compilation, workflow YAML and diff checks pass. PR-triggered workflows did not start, including after close/reopen without source changes; explicit exact-head regression run 46929733348 passed on Ubuntu and Windows. After merge all five main checks (build, env, secret scan, security and observability) succeeded. The GitHub filtered run index currently lags: direct run ID and unfiltered workflow list expose the successful exact build, while status/head_sha filters still omit it. Do not bypass the release controller's exact-build gate; wait for its normal filtered read to converge.
+Runtime gate: Fresh account 919341186960/eu-central-1 readback confirms N/A:Fargate, service roy-daily-report-email, path /app, no active ROY task/IP, enabled definition :84 and original image sha256:84b4eaa12dba2edc8951d523bff315a762ac1c03cbf839b2ec1798fb027af1fa. Publication remains through 29 November. Diagnostic PID 19172 and parent 24056 exited naturally; independent process/listener readback confirms both absent with no owned listening port. No persistent local service or tunnel was started.
+Known issues: Live report and daily pinned image are not yet updated. Native complete-catalog success is not a successful financial report or a new publication. Failed release 1c279d7fec8248b6a1406fba52e1c9e8 remains closed. Preserve every source/financial QA gate.
+Next exact step: From clean synchronized main at exact built 0980503, after the normal exact-build query converges, start a fresh supported ROY probe/live release through 1 December. Record its owned task/PID and immutable S3 receipts. Require host/localhost markers, all-period QA and artifact hashes before authenticated HTTP and UI; verify enabled 01:30 Europe/Bratislava schedule, released lease and closed temporary processes. Do not merge this documentation branch while a source-frozen release controller is running; update it with final evidence and merge afterward.
+
 ## 2026-12-02 - ROY product API repair, validation resumed
 
 Date: 2026-12-02 Europe/Bratislava
