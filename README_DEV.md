@@ -400,3 +400,11 @@ not install packages into or modify the bundled runtime. The builder verifies
 sample counts and overhead, scans formula errors, tests recalculation, renders
 all sheets and exports one workbook. Review the rendered ranges and update the
 stated audit/release status before sharing a final, recalculated version.
+
+## Complete product inventory reads
+
+Product snapshots use 10 products per nested query (explicit limits are capped at 20), following the [BiznisWeb query guidance](https://www.biznisweb.sk/a/1382/best-practices). One 1,800-second monotonic budget covers all pages, pacing, request timeouts and query-only backoff; an enclosing shorter budget wins. The current ROY catalog advertises 492 pages of 10, so the shorter single-read budget is unsuitable for a complete catalog.
+
+Transient connection, protocol and supported server failures can retry the same page up to three attempts. Current HTTP metadata is retained even for non-JSON responses; authentication, validation, quota 509 and partial GraphQL data remain failures. Hidden transport retries are disabled only inside the owned scope and restored afterward. Missing page metadata, non-advancing cursors and duplicate product identities stop the scan. The shared in-memory snapshot cache is populated only after a validated terminal page; financial/source publication gates remain unchanged.
+
+Run `python -m unittest tests.test_product_inventory_read_recovery tests.test_api_read_backoff tests.test_roy_inventory_model tests.test_reporting_order_inventory tests.test_reporting_calculation_fixes` for focused regressions. Use the existing isolated report image release for production; a successful catalog read alone does not establish a successful report or daily schedule.
