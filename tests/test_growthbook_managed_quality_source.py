@@ -531,7 +531,7 @@ class ManagedSourceTests(unittest.TestCase):
         with patch("dotenv.load_dotenv", return_value=False), patch.dict(os.environ, {"REPORT_PROJECT": "vevo"}):
             import export_orders as reporting
             saved_env = dict(os.environ)
-            with patch.object(reporting, "RequestsHTTPTransport") as transport, patch.object(reporting, "Client") as client, \
+            with patch.object(reporting, "ReadAwareRequestsHTTPTransport") as transport, patch.object(reporting, "Client") as client, \
                  patch.object(reporting, "FacebookAdsClient") as facebook, patch.object(reporting, "GoogleAdsClient") as google, \
                  patch.object(reporting, "WeatherClient") as weather, patch.object(Path, "mkdir") as mkdir:
                 calculator = reporting.BizniWebExporter(source.API_URL, "", project_name="vevo", order_facts_only=True)
@@ -544,7 +544,7 @@ class ManagedSourceTests(unittest.TestCase):
     def test_default_exporter_still_constructs_its_existing_clients_and_directories(self):
         with patch("dotenv.load_dotenv", return_value=False), patch.dict(os.environ, {"REPORT_PROJECT": "vevo"}):
             import export_orders as reporting
-            with patch.object(reporting, "RequestsHTTPTransport") as transport, patch.object(reporting, "Client") as client, \
+            with patch.object(reporting, "ReadAwareRequestsHTTPTransport") as transport, patch.object(reporting, "Client") as client, \
                  patch.object(reporting, "FacebookAdsClient") as facebook, patch.object(reporting, "GoogleAdsClient") as google, \
                  patch.object(reporting, "WeatherClient") as weather, patch.object(Path, "mkdir") as mkdir, \
                  patch.object(reporting, "WEATHER_SETTINGS", {"enabled": True, "locations": ["synthetic"]}):
@@ -565,7 +565,7 @@ class ManagedSourceTests(unittest.TestCase):
         from reporting_core.experiment_orders import build_biznisweb_authoritative_orders
         with patch("dotenv.load_dotenv", return_value=False), patch.dict(os.environ, {"REPORT_PROJECT": "vevo"}):
             import export_orders as reporting
-            with patch.object(reporting, "RequestsHTTPTransport"), patch.object(reporting, "Client"), \
+            with patch.object(reporting, "ReadAwareRequestsHTTPTransport"), patch.object(reporting, "Client"), \
                  patch.object(reporting, "FacebookAdsClient"), patch.object(reporting, "GoogleAdsClient"), \
                  patch.object(reporting, "WeatherClient"), patch.object(Path, "mkdir"):
                 ordinary = reporting.BizniWebExporter(source.API_URL, "", project_name="vevo")

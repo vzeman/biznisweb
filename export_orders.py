@@ -27,6 +27,7 @@ from logger_config import get_logger
 from order_status_identity import bind_catalogue, bind_status_identity, canonical_order, identity_for
 from order_inventory import InventoryScanBudget, internal_order_id, scan_order_inventory
 from api_read_backoff import (
+    ReadAwareRequestsHTTPTransport,
     check_read_deadline,
     check_read_response_status,
     prepare_query_read,
@@ -122,6 +123,7 @@ GRAPHQL_TIMEOUT_SEC = int(
 BIZNISWEB_API_MIN_REQUEST_INTERVAL_SEC = 0.5
 BIZNISWEB_API_LONG_PAUSE_EVERY_REQUESTS = 100
 BIZNISWEB_API_LONG_PAUSE_SEC = 5.0
+PRODUCT_INVENTORY_READ_BUDGET_SEC = 1800
 BIZNISWEB_API_RATE_LIMIT_MAX_ATTEMPTS = 3
 BIZNISWEB_API_RATE_LIMIT_BACKOFF_SEC = 15.0
 BIZNISWEB_API_TRANSPORT_RETRIES = 3
@@ -902,7 +904,7 @@ class BizniWebExporter:
             os.environ["REPORT_DATA_DIR"] = str(self.project_root_dir.resolve())
             os.environ["REPORT_OUTPUT_TAG"] = self.output_tag
 
-        transport = None if order_facts_only else RequestsHTTPTransport(
+        transport = None if order_facts_only else ReadAwareRequestsHTTPTransport(
             url=api_url,
             headers={'BW-API-Key': f'Token {api_token}'},
             verify=True,
@@ -4869,8 +4871,17 @@ class BizniWebExporter:
 
         return "other_unclassified", "Other / unclassified"
 
-    def fetch_product_inventory_snapshot(self, lang_code: str = "SK", page_limit: int = 30) -> pd.DataFrame:
-        """Fetch current product inventory snapshot from BizniWeb."""
+    def fetch_product_inventory_snapshot(self, lang_code: str = "SK", page_limit: int = 10) -> pd.DataFrame:
+        """Read the complete catalog with one bounded, query-only retry budget."""
+        deadline = time.monotonic() + PRODUCT_INVENTORY_READ_BUDGET_SEC
+        outer_deadline = getattr(self, "_inventory_read_deadline", None)
+        if outer_deadline is not None:
+            deadline = min(deadline, outer_deadline)
+        with self._complete_inventory_read_scope(deadline):
+            return self._fetch_product_inventory_snapshot(lang_code, page_limit)
+
+    def _fetch_product_inventory_snapshot(self, lang_code: str, page_limit: int) -> pd.DataFrame:
+        """Cache only a validated terminal catalog, never a partial page sequence."""
         def _safe_float(value: Any) -> float:
             parsed = pd.to_numeric(value, errors="coerce")
             return float(parsed) if pd.notna(parsed) else 0.0
@@ -4885,13 +4896,13 @@ class BizniWebExporter:
             return cached_snapshot.copy(deep=True)
 
         print("\nFetching product inventory snapshot...")
-        limit = max(1, min(int(page_limit or 30), 30))
+        # FLOX recommends fewer than 30 products for nested inventory queries.
+        limit = max(1, min(int(page_limit or 10), 20))
         cursor = None
         has_next_page = True
         page_delay = 0.5
-        retry_delay = 5
-        max_retries = 3
         page_count = 0
+        seen_product_ids = set()
         rows: List[Dict[str, Any]] = []
         prefer_import_code = self._prefer_import_code_product_identity()
 
@@ -4905,29 +4916,35 @@ class BizniWebExporter:
             if cursor is not None:
                 variables["params"]["cursor"] = int(cursor)
 
-            retry_count = 0
-            result = None
-            while retry_count < max_retries:
-                try:
-                    result = self._execute_graphql(
-                        PRODUCT_INVENTORY_QUERY,
-                        variable_values=variables,
-                    )
-                    break
-                except Exception as exc:
-                    retry_count += 1
-                    if retry_count >= max_retries:
-                        raise
-                    logger.warning(
-                        "Inventory fetch page failed (attempt %s/%s): %s",
-                        retry_count,
-                        max_retries,
-                        str(exc)[:200],
-                    )
-                    time.sleep(retry_delay)
-
-            product_block = ((result or {}).get("getProductList")) or {}
-            products = product_block.get("data") or []
+            result = self._execute_graphql(
+                PRODUCT_INVENTORY_QUERY,
+                variable_values=variables,
+            )
+            product_block = result.get("getProductList")
+            if not isinstance(product_block, dict):
+                raise RuntimeError("Invalid product inventory response")
+            products = product_block.get("data")
+            page_info = product_block.get("pageInfo")
+            if (not isinstance(products, list) or len(products) > limit
+                    or not isinstance(page_info, dict)
+                    or type(page_info.get("hasNextPage")) is not bool):
+                raise RuntimeError("Invalid product inventory page")
+            has_next_page = page_info["hasNextPage"]
+            next_cursor = page_info.get("nextCursor")
+            if has_next_page:
+                if (not products or isinstance(next_cursor, bool)
+                        or not isinstance(next_cursor, (int, str))
+                        or not re.fullmatch(r"[0-9]+", str(next_cursor))
+                        or int(next_cursor) <= (cursor if cursor is not None else 0)):
+                    raise RuntimeError("Invalid product inventory continuation")
+                next_cursor = int(next_cursor)
+            for product in products:
+                if not isinstance(product, dict) or not str(product.get("id") or "").strip():
+                    raise RuntimeError("Invalid product inventory identity")
+                product_id = str(product["id"]).strip()
+                if product_id in seen_product_ids:
+                    raise RuntimeError("Duplicate product inventory identity")
+                seen_product_ids.add(product_id)
             page_count += 1
 
             for product in products:
@@ -5033,16 +5050,13 @@ class BizniWebExporter:
                         }
                     )
 
-            page_info = product_block.get("pageInfo") or {}
-            has_next_page = bool(page_info.get("hasNextPage"))
-            cursor = page_info.get("nextCursor")
+            cursor = next_cursor
             if page_count % 10 == 0 or not has_next_page:
                 print(f"  Inventory pages fetched: {page_count}, rows: {len(rows)}")
-            if has_next_page and cursor is not None:
-                time.sleep(page_delay)
-            else:
-                has_next_page = False
+            if has_next_page:
+                self._wait_for_inventory_delay(page_delay)
 
+        check_read_deadline(self._inventory_read_deadline, monotonic=time.monotonic)
         inventory_df = pd.DataFrame(rows)
         print(
             f"Inventory snapshot fetch complete: {page_count} pages, "
