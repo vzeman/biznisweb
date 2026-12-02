@@ -2093,8 +2093,17 @@ class BizniWebExporter:
 
     @staticmethod
     def _finalize_source_health(source_health: Dict[str, Any]) -> Dict[str, Any]:
-        sources = list((source_health.get("sources") or {}).values())
-        degraded = [source["label"] for source in sources if source.get("status") in {"warning", "error"}]
+        sources = source_health.get("sources") or {}
+        # Weather is optional analytical enrichment, not a financial input.
+        # Keep its actual failure visible, but do not freeze verified sales
+        # because a weather response was unavailable. All other sources,
+        # including unknown future source keys, retain the strict gate.
+        optional_keys = {key for key, source in sources.items()
+                         if key == "weather" and source.get("key") == "weather"}
+        degraded = [source["label"] for key, source in sources.items()
+                    if key not in optional_keys and source.get("status") in {"warning", "error"}]
+        optional_unavailable = [source["label"] for key, source in sources.items()
+                                if key in optional_keys and source.get("status") in {"warning", "error"}]
         qa_checks = list((source_health.get("qa") or {}).values())
         qa_warnings = [check.get("label") or check.get("key") or "QA" for check in qa_checks if check.get("status") == "warning"]
         qa_errors = [check.get("label") or check.get("key") or "QA" for check in qa_checks if check.get("status") in {"error", "critical"}]
@@ -2104,13 +2113,14 @@ class BizniWebExporter:
             overall_status = "partial"
         elif qa_errors:
             overall_status = "critical"
-        elif qa_warnings:
+        elif qa_warnings or optional_unavailable:
             overall_status = "warning"
         else:
             overall_status = "full"
         source_health["overall_status"] = overall_status
         source_health["is_partial"] = bool(degraded)
         source_health["partial_sources"] = degraded
+        source_health["optional_sources_unavailable"] = optional_unavailable
         source_health["qa_status"] = "critical" if qa_errors else ("warning" if qa_warnings else "ok")
         source_health["qa_warnings"] = qa_warnings
         source_health["qa_errors"] = qa_errors
@@ -2135,8 +2145,15 @@ class BizniWebExporter:
                 + ", ".join(qa_warnings)
                 + ". Treat attribution-style metrics with caution."
             )
+        elif optional_unavailable:
+            source_health["summary"] = "Required financial sources loaded successfully for this run."
         else:
             source_health["summary"] = "All enabled external sources loaded successfully for this run."
+        if optional_unavailable:
+            source_health["summary"] += (
+                " Optional enrichment unavailable: " + ", ".join(optional_unavailable)
+                + ". Analyses depending on this enrichment are omitted."
+            )
         return source_health
 
     def _write_data_quality_file(
