@@ -408,7 +408,23 @@ class Deployment:
     def exact_image(self):
         builds = gh(f"repos/vzeman/biznisweb/actions/workflows/build-and-push-ecr.yml/runs?head_sha={self.commit}&status=success&per_page=100")["workflow_runs"]
         builds = [r for r in builds if r["head_sha"] == self.commit and r["head_branch"] == "main" and r["conclusion"] == "success"]
+        if not builds:
+            # GitHub's filtered search index can lag behind completed run records.
+            # Discovery is bounded; the exact candidate still needs direct proof.
+            recent = gh("repos/vzeman/biznisweb/actions/workflows/build-and-push-ecr.yml/runs?per_page=100")["workflow_runs"]
+            builds = [r for r in recent if r.get("head_sha") == self.commit
+                      and r.get("head_branch") == "main" and r.get("status") == "completed"
+                      and r.get("conclusion") == "success"]
         require(bool(builds), "report-exact-build-not-successful")
+        build = gh(f"repos/vzeman/biznisweb/actions/runs/{builds[0]['id']}")
+        require(build.get("id") == builds[0]["id"] and build.get("head_sha") == self.commit
+                and build.get("head_branch") == "main" and build.get("status") == "completed"
+                and build.get("conclusion") == "success"
+                and build.get("path") == ".github/workflows/build-and-push-ecr.yml"
+                and build.get("event") in {"push", "workflow_dispatch"}
+                and build.get("repository", {}).get("full_name") == "vzeman/biznisweb"
+                and build.get("head_repository", {}).get("full_name") == "vzeman/biznisweb",
+                "report-exact-build-proof-invalid")
         images = self.session.client("ecr").describe_images(repositoryName="vevo-reporting", imageIds=[{"imageTag": "git-" + self.commit}])["imageDetails"]
         require(len(images) == 1 and re.fullmatch(r"sha256:[a-f0-9]{64}", images[0].get("imageDigest", "")), "report-exact-image-missing")
         return f"{ACCOUNT}.dkr.ecr.{REGION}.amazonaws.com/vevo-reporting@{images[0]['imageDigest']}", str(builds[0]["id"])

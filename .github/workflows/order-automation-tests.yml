@@ -99,6 +99,7 @@ jobs:
           tests.test_order_inventory tests.test_reporting_order_inventory tests.test_diagnose_reporting_inventory_pages tests.test_vevo_internal_resolver_retry
           tests.test_api_read_backoff
           tests.test_product_inventory_read_recovery
+          tests.test_report_exact_build_discovery
           tests.test_seeded_invoice_retry tests.test_reviewed_invoice_reconciliation
           tests.test_creditnote_storno_runner tests.test_creditnote_automation_deployment
           tests.test_creditnote_storno_guard tests.test_creditnote_export tests.test_report_status_identity tests.test_vevo_report_alarm_binding tests.test_daily_report_email tests.test_creditnote_release_observer
