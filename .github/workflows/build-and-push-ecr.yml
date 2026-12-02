@@ -129,6 +129,7 @@ jobs:
           python -m unittest tests.test_creditnote_storno_runner tests.test_creditnote_automation_deployment
           python -m unittest tests.test_api_read_backoff
           python -m unittest tests.test_product_inventory_read_recovery
+          python -m unittest tests.test_report_exact_build_discovery
           python -m unittest tests.test_partial_credit_adjustments tests.test_cfo_credit_adjustments tests.test_refund_status_population tests.test_reporting_financial_adjustments tests.test_report_period_failure_diagnostics tests.test_report_summary_advertising_language tests.test_reporting_marketing_semantics tests.test_live_dashboard_marketing_semantics tests.test_customer_lifetime_credit_aggregation tests.test_report_dashboard_image_release
           python -m unittest tests.test_cost_estimate_publication_policy
           python -m unittest tests.test_reporting_optional_enrichment

@@ -131,6 +131,14 @@ email resend. An uncertain or attempted-live failure retains a paused schedule
 and uncertain lease for inspection; do not blindly retry or force-release it.
 
 After a reviewed PR is merged and its exact `build-and-push-ecr.yml` run succeeds,
+the release helper discovers the exact successful main build using the filtered
+workflow list. If that search index omits it, discovery can inspect at most the
+latest 100 runs of the same workflow. Both paths then require a direct run-ID
+read proving exact SHA, completed success, workflow path, push/manual event and
+both repository identities before the existing exact ECR tag/digest lookup.
+A missing or mismatched proof remains blocking.
+
+After the exact build proof succeeds,
 use a clean checkout whose HEAD equals fetched `origin/main`. Resolve the real
 current Fargate task/IP (or confirmed absence), the selected report service, and
 `/app` before dispatch. The committed helper uses the current schedule target,
