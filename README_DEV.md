@@ -288,6 +288,13 @@ the full inventory completes. It uses the same payment enrichment and existing
 financial/status rules. The scanner has a shared one-hour deadline and 5,000-page
 budget; transport retries are disabled only in its scope and restored afterward.
 
+For enabled ROY/VEVO complete inventories, structured GraphQL internal-resolver
+failures may retry the identical whole order-list/detail query within that budget.
+The failed response is discarded; partial rows/amounts never enter the scan or
+cache. A successful same-page read must clear the publication audit's pending
+failure. Product queries, ordinary/disabled scopes, untyped or mixed errors,
+authentication/validation failures and quota 509 retain partial-data rejection.
+
 VEVO caches require completed-scan provenance plus a hash of the exact day rows.
 Unmarked old caches refresh; an incomplete scan never writes new day caches.
 The report probe wraps only `scan_reporting_order_inventory`: deliberate overlap
