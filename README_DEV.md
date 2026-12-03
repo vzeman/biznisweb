@@ -280,8 +280,8 @@ totals and the measured `Other` profitability group.
 
 Complete reporting inventories are an optional client policy in
 `projects/<project>/order_inventory_policy.json`, with schema version 1 and a
-strict boolean `complete_order_inventory_enabled`. VEVO enables this policy;
-an absent file defaults to the existing path, including ROY. The reusable loader
+strict boolean `complete_order_inventory_enabled`. VEVO and ROY enable this policy;
+an absent file defaults to the existing path for other clients. The reusable loader
 anchors the highest internal order ID, scans ascending IDs with validated
 overlap and bounded repair, and filters the requested calendar dates only after
 the full inventory completes. It uses the same payment enrichment and existing

@@ -3610,6 +3610,7 @@ class ReportingCalculationFixTests(unittest.TestCase):
 
     def test_cache_invalidates_only_candidates_without_list_price_elements(self) -> None:
         exporter = make_exporter("roy")
+        exporter.complete_order_inventory_enabled = False
         # Isolate the legacy payment-metadata cache contract. Monetary cache
         # completeness is covered separately with reconciliation enabled.
         exporter.project_settings["order_revenue_reconciliation_enabled"] = False
