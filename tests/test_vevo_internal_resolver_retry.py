@@ -50,6 +50,8 @@ def partial_error():
 
 
 class InternalResolverRetryTests(unittest.TestCase):
+    project = "vevo"
+
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
         self.addCleanup(self.folder.cleanup)
@@ -60,7 +62,7 @@ class InternalResolverRetryTests(unittest.TestCase):
             mocked.start()
             self.addCleanup(mocked.stop)
         self.exp = reporting.BizniWebExporter(
-            "https://example.invalid/graphql", "synthetic", project_name="vevo",
+            "https://example.invalid/graphql", "synthetic", project_name=self.project,
             order_facts_only=True)
         self.exp.cache_dir = Path(self.folder.name)
         self.exp.prepare_reporting_status_identity = Mock()
@@ -260,9 +262,11 @@ class InternalResolverRetryTests(unittest.TestCase):
     def test_host_pending_reads_clear_only_after_successful_same_full_page(self):
         import daily_report_runner as runner
 
-        env = {"REPORT_PROJECT": "vevo", "REPORT_SKIP_INVOICES": "true",
+        from scripts.reporting_image_release_policy import project_policy
+        policy = project_policy(self.project)
+        env = {"REPORT_PROJECT": self.project, "REPORT_SKIP_INVOICES": "true",
                "REPORT_SKIP_CREDITNOTE_STORNO_GUARD": "true", "REPORT_SKIP_EMAIL": "true",
-               "REPORT_S3_BUCKET": host.BUCKET, "REPORT_S3_PREFIX": "daily-reports/vevo"}
+               "REPORT_S3_BUCKET": host.BUCKET, "REPORT_S3_PREFIX": policy.sink}
         for scenario in ("same-page-recovery", "persistent-swallowed", "different-page-after-failure"):
             with self.subTest(scenario=scenario):
                 self.api.calls.clear()
@@ -294,21 +298,25 @@ class InternalResolverRetryTests(unittest.TestCase):
                     if scenario == "different-page-after-failure":
                         Client.execute(client, reporting.ORDER_QUERY, variable_values={"params": {
                             "limit": 30, "cursor": 29, "sort": "ASC", "order_by": "order_id"}})
-                    runner.s3_upload_outputs("vevo", {})
+                    runner.s3_upload_outputs(self.project, {})
 
                 s3 = host_fixture.S3()
                 with patch.dict(host.os.environ, env), patch.object(Client, "execute", execute), \
                      patch.object(runner, "main", run), \
                      patch.object(host, "isolate_outputs", return_value={"key": "private", "sha256": "hash"}) as published:
                     if scenario == "same-page-recovery":
-                        self.assertEqual("private", host.report_probe(s3, host.PREFIX + "a" * 32 + "/", "a" * 32)["key"])
+                        self.assertEqual("private", host.report_probe(s3, policy.probe_prefix + "a" * 32 + "/", "a" * 32, policy=policy)["key"])
                         published.assert_called_once()
                         self.assertEqual(self.api.calls[1], self.api.calls[2])
                     else:
                         with self.assertRaisesRegex(RuntimeError, "incomplete"):
-                            host.report_probe(s3, host.PREFIX + "a" * 32 + "/", "a" * 32)
+                            host.report_probe(s3, policy.probe_prefix + "a" * 32 + "/", "a" * 32, policy=policy)
                         published.assert_not_called()
                 self.assertIsNone(self.exp._inventory_read_deadline)
+
+
+class RoyInternalResolverRetryTests(InternalResolverRetryTests):
+    project = "roy"
 
 
 if __name__ == "__main__":

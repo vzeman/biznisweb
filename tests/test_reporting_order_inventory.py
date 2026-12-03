@@ -344,11 +344,10 @@ class ReportingInventoryTests(unittest.TestCase):
             self.assertIn("delivery_address", text)
             self.assertIn("raw_value", text)
 
-    def test_default_false_and_roy_settings_preserve_legacy_path(self):
+    def test_explicit_false_preserves_legacy_path_for_configured_projects(self):
         for project in ("vevo", "roy"):
             exp = BizniWebExporter("https://example.invalid/graphql", "synthetic", project_name=project, order_facts_only=True)
-            if project == "vevo":
-                exp.complete_order_inventory_enabled = False
+            exp.complete_order_inventory_enabled = False
             self.assertFalse(exp.complete_order_inventory_enabled)
             exp.prepare_reporting_status_identity = Mock()
             with patch.object(exp, "should_use_cache", return_value=True), \
@@ -363,9 +362,9 @@ class ReportingInventoryTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "must be boolean"):
                     BizniWebExporter("https://example.invalid/graphql", "synthetic", order_facts_only=True)
 
-    def test_committed_vevo_policy_enabled_roy_absent_and_default_false(self):
+    def test_committed_project_policies_enabled_and_unconfigured_default_false(self):
         self.assertTrue(reporting.load_reporting_order_inventory_policy("vevo"))
-        self.assertFalse(reporting.load_reporting_order_inventory_policy("roy"))
+        self.assertTrue(reporting.load_reporting_order_inventory_policy("roy"))
         with patch("export_orders.project_dir", return_value=Path(self.folder.name)):
             self.assertFalse(reporting.load_reporting_order_inventory_policy("synthetic"))
         settings = {**copy.deepcopy(self.exp.project_settings), "complete_order_inventory_enabled": False}

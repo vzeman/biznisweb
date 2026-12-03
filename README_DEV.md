@@ -280,13 +280,20 @@ totals and the measured `Other` profitability group.
 
 Complete reporting inventories are an optional client policy in
 `projects/<project>/order_inventory_policy.json`, with schema version 1 and a
-strict boolean `complete_order_inventory_enabled`. VEVO enables this policy;
-an absent file defaults to the existing path, including ROY. The reusable loader
+strict boolean `complete_order_inventory_enabled`. VEVO and ROY enable this policy;
+an absent file defaults to the existing path for other clients. The reusable loader
 anchors the highest internal order ID, scans ascending IDs with validated
 overlap and bounded repair, and filters the requested calendar dates only after
 the full inventory completes. It uses the same payment enrichment and existing
 financial/status rules. The scanner has a shared one-hour deadline and 5,000-page
 budget; transport retries are disabled only in its scope and restored afterward.
+
+For enabled ROY/VEVO complete inventories, structured GraphQL internal-resolver
+failures may retry the identical whole order-list/detail query within that budget.
+The failed response is discarded; partial rows/amounts never enter the scan or
+cache. A successful same-page read must clear the publication audit's pending
+failure. Product queries, ordinary/disabled scopes, untyped or mixed errors,
+authentication/validation failures and quota 509 retain partial-data rejection.
 
 VEVO caches require completed-scan provenance plus a hash of the exact day rows.
 Unmarked old caches refresh; an incomplete scan never writes new day caches.

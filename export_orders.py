@@ -1107,6 +1107,11 @@ class BizniWebExporter:
         """Bound every query, fallback and detail read by the same scan deadline."""
         deadline = self._inventory_read_deadline
         message = "Reporting inventory time limit reached before completion"
+        document = getattr(query, "document", query)
+        roots = {selection.name.value for operation in getattr(document, "definitions", ())
+                 if hasattr(operation, "operation") for selection in operation.selection_set.selections
+                 if hasattr(selection, "name")}
+        owned_order_read = roots in ({"getOrderList"}, {"getOrder"})
 
         def check_deadline():
             check_read_deadline(deadline, monotonic=time.monotonic, message=message)
@@ -1139,7 +1144,7 @@ class BizniWebExporter:
                     response_headers=getattr(transport, "response_headers", None),
                     response_status_code=getattr(transport, "response_status_code", None),
                     retry_internal_partial=(
-                        getattr(self, "project_name", None) == "vevo"
+                        owned_order_read and getattr(self, "project_name", None) in {"vevo", "roy"}
                         and getattr(self, "complete_order_inventory_enabled", False) is True
                     ),
                 )

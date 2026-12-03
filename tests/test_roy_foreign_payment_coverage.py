@@ -53,6 +53,9 @@ class RoyForeignPaymentCoverageTests(unittest.TestCase):
             api_url="https://example.com/api/graphql", api_token="synthetic",
             project_name=project, enable_period_bundle=False, order_facts_only=True,
         )
+        # These fixtures isolate legacy entry-point/payment behavior. The ROY
+        # complete-reader publication boundary is covered by its integration suite.
+        exporter.complete_order_inventory_enabled = False
         exporter.project_settings = copy.deepcopy(exporter.project_settings)
         exporter.project_settings["realized_revenue"]["unsupported_shipped_merchandise_policy"] = policy
         exporter.realized_revenue_settings = exporter._resolve_realized_revenue_settings()
