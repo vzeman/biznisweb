@@ -1,3 +1,9 @@
+## 2026-12-10 - Evaluating a new laundry fragrance
+
+Compare all laundry fragrance sales in each country over several full weeks with matching weekdays before and after the first observed sale. Count paid standalone bottles and the physical bottles in each set using the contents sold at the time. Track samples separately. Compare the new fragrance, the existing fragrances and the category total. Check realized net revenue, unit costs by size and contribution alongside bottle counts. Record any changes in advertising, promotions or availability that could affect the comparison.
+
+Next exact step: Repeat the comparison after four complete weeks of sales and verify purchase costs before interpreting any change in contribution.
+
 ## 2026-11-22 - Daily VEVO reporting restored and verified
 
 Date: 2026-11-22 Europe/Bratislava
