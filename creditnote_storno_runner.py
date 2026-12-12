@@ -20,18 +20,11 @@ from reporting_core.metrics import automation_metric_defaults
 
 
 SUMMARY_PREFIX = "CREDITNOTE_STANDALONE_SUMMARY "
-COUNTERS = {
-    "fetched_creditnotes": "FetchedCreditnotes",
-    "exported_creditnotes": "ExportedCreditnotes",
-    "creditnoted_orders": "CreditnotedOrders",
-    "checked_orders": "CheckedOrders",
-    "eligible_orders": "EligibleOrders",
-    "updated_orders": "UpdatedOrders",
-    "failed_orders": "FailedOrders",
-    "review_required_orders": "ReviewRequiredOrders",
-    "partial_creditnote_orders": "PartialCreditnoteOrders",
-    "audit_error_orders": "AuditErrorOrders",
-}
+COUNTERS = (
+    "fetched_creditnotes", "exported_creditnotes", "creditnoted_orders", "checked_orders",
+    "eligible_orders", "updated_orders", "failed_orders", "review_required_orders",
+    "partial_creditnote_orders", "audit_error_orders",
+)
 
 
 def parse_args(argv=None):
@@ -123,8 +116,8 @@ def run_creditnote_runner(args):
             )
             stage = "summary"
             output = _aggregate_summary(result, project, dry_run)
-            for name, metric in COUNTERS.items():
-                put_metric("CreditnoteStandalone" + metric, output[name], project, defaults)
+            # The review alarm needs explicit zeroes. The JSON summary retains every diagnostic count.
+            put_metric("CreditnoteStandaloneReviewRequiredOrders", output["review_required_orders"], project, defaults)
             if output["failed_orders"] or output["review_required_orders"] or output["audit_error_orders"]:
                 raise RuntimeError("Creditnote guard has unresolved failures or review")
             output["ok"] = True
