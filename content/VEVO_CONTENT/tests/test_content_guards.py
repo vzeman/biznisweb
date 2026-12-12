@@ -555,6 +555,24 @@ class DuplicateGuardTests(unittest.TestCase):
                         {issue["type"] for issue in results[0]["issues"]},
                     )
 
+    def test_batch_58_aliases_map_to_their_canonical_subjects(self):
+        examples = (
+            ("Ikkat", "ikat"),
+            ("Ikatová tkanina", "ikat"),
+            ("Calendered fabric", "kalandrovaná tkanina"),
+            ("Kalandrovanie textilu", "kalandrovaná tkanina"),
+            ("Burn-out fabric", "devoré"),
+            ("Ausbrenner", "devoré"),
+            ("Flokovaná potlač", "flocková potlač"),
+            ("Flock print", "flocková potlač"),
+        )
+        for alias, canonical in examples:
+            with self.subTest(alias=alias):
+                self.assertEqual(
+                    duplicate_guard.canonical_definition_head(f"Čo je {alias}: definícia"),
+                    duplicate_guard.canonical_definition_head(f"Čo je {canonical}: starostlivosť"),
+                )
+
     def test_cross_section_title_tokens_remove_template_words(self):
         left = cross_section_audit.title_tokens(
             "Ako umyt okna bez smuh - Kompletny sprievodca"
