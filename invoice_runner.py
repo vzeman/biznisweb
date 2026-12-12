@@ -7,6 +7,7 @@ run after the prior day is complete while invoices can run on the current day.
 """
 
 import argparse
+import json
 import os
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
@@ -156,9 +157,17 @@ def run_invoice_runner(args: argparse.Namespace) -> Dict[str, Any]:
         return {"project": project, "enabled": True, "dry_run": args.dry_run,
                 "skipped_locked": True, "invoice_scan_complete": False}
 
-    # Keep per-run diagnostics in the summary log and publish health and review metrics.
-    put_metric("InvoiceStandaloneReviewedClosed", getattr(summary, "reviewed_closed_invoice_obligations", 0), project, reporting_defaults)
-    put_metric("InvoiceStandaloneReviewedClosureReview", getattr(summary, "reviewed_invoice_obligation_reviews", 0), project, reporting_defaults)
+    # Log aggregate closure counts separately from the active review alarm.
+    review_counts = {
+        "reviewed_closed_invoice_obligations": getattr(summary, "reviewed_closed_invoice_obligations", 0),
+        "reviewed_invoice_obligation_reviews": getattr(summary, "reviewed_invoice_obligation_reviews", 0),
+    }
+    print(json.dumps({
+        "event": "invoice_review_counts",
+        "project": project,
+        "run_mode": reporting_defaults["metric_run_mode"],
+        **review_counts,
+    }, sort_keys=True))
     put_metric("InvoiceStandaloneBacklogPending", getattr(summary, "pending_invoice_operations", 0), project, reporting_defaults)
     put_metric("InvoiceStandaloneAmbiguousOperations", getattr(summary, "ambiguous_invoice_operations", 0), project, reporting_defaults)
     put_metric("InvoiceStandaloneFullScanAgeHours", getattr(summary, "full_scan_age_hours", 0), project, reporting_defaults)
@@ -232,8 +241,7 @@ def run_invoice_runner(args: argparse.Namespace) -> Dict[str, Any]:
         "pending_invoice_emails": getattr(summary, "pending_invoice_emails", 0),
         "ambiguous_invoice_operations": getattr(summary, "ambiguous_invoice_operations", 0),
         "pending_invoice_operations": getattr(summary, "pending_invoice_operations", 0),
-        "reviewed_closed_invoice_obligations": getattr(summary, "reviewed_closed_invoice_obligations", 0),
-        "reviewed_invoice_obligation_reviews": getattr(summary, "reviewed_invoice_obligation_reviews", 0),
+        **review_counts,
         "full_scan_age_hours": getattr(summary, "full_scan_age_hours", 0),
     }
 
