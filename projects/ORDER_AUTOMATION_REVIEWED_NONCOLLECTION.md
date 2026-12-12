@@ -26,6 +26,15 @@ The private confirmation binds exact project, internal and public order identiti
 
 The target is the unique supported noncollection/storno status, falling back to unique `Storno` only when the first target is absent. Catalog ambiguity stops the tool. The journal stores the exact source and target before transmission. Only independent fresh target/readback confirmation closes the obligation. Pending or uncertain intents remain active review and allow readback reconciliation only. The tool never sends an invoice, customer email, payment, receipt or refund request.
 
-A valid closed marker is excluded from active invoice backlog and separately counted by `InvoiceStandaloneReviewedClosed`. Any marker, including malformed or cross-scope markers, blocks automatic financial and status writes. Invalid/pending markers remain active review; later document/status/amount drift is sticky review (`InvoiceStandaloneReviewedClosureReview`) and cannot restore fulfillment or reopen invoicing automatically. Clearing such review requires a separate explicit investigation.
+A valid closed marker is excluded from active invoice backlog. Any marker, including malformed or cross-scope markers, blocks automatic financial and status writes. Invalid or pending markers remain in active review. Later document, status or amount drift requires a separate investigation and cannot restore fulfillment or reopen invoicing automatically.
+
+The invoice runner records both counts in an `invoice_review_counts` JSON log event whenever it receives a summary from a run that acquired the lease, including failed runs. The fields `reviewed_closed_invoice_obligations` and `reviewed_invoice_obligation_reviews` replace the diagnostic metrics `InvoiceStandaloneReviewedClosed` and `InvoiceStandaloneReviewedClosureReview` respectively. The `InvoiceStandaloneReviewRequired` alarm metric remains separate. These counts describe the state at each run and must not be summed across runs.
+
+Use CloudWatch Logs Insights on the invoice task log groups to check the latest live counts per shop.
+
+```text
+filter event = "invoice_review_counts" and run_mode = "live"
+| stats latest(reviewed_closed_invoice_obligations) as closed, latest(reviewed_invoice_obligation_reviews) as review, max(@timestamp) as observed by project
+```
 
 Financial `InvoiceGenerator` calls now require an actual owned `AutomationJournal`; callers without it receive `AutomationStateError`. Direct email sends additionally require a fresh single-use authorization from the journaled send path, so an old `sending` record cannot be replayed. Native/API read-only inspection remains available without a journal. No long-lived local runtime is needed by this workflow.
