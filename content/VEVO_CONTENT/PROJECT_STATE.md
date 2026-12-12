@@ -2273,7 +2273,7 @@ Branch: codex/vevo-content-batch-54
 - Final project audit reports a merged live catalog of `880` records, zero duplicate-title groups, zero invalid slugs, both publication reports green and `block_count=0`. The stale global MCP registration remains a non-blocking warning; this batch deliberately used the explicit repo-local script whose account, block, hidden smoke and final readback all passed.
 - Prepared-content commit `f19a580e` and publication verification commit `33dfea70` are pushed on `codex/vevo-content-batch-57`. Stacked PR `#650` targets `codex/vevo-content-batch-56`; `env-check`, `secret-scan`, `security-baseline` and `observability-baseline` passed.
 
-## Batch 58 Decorative Textile Techniques - Prepared 2026-12-12
+## Batch 58 Decorative Textile Techniques - Published 2026-12-12
 
 - Repo: `vzeman/biznisweb`; branch: `codex/vevo-content-batch-58`, stacked on batch 57 at `ce1b133d`. The shared checkout's fetch failed on a missing object in a Codex checkpoint ref. No refs or local work were changed there. A clean clone on D: passed fetch, status and pull-rebase; the Windows junction and storage cutover evidence were verified without moving or deleting anything.
 - Selected subjects: ikat, calendered fabric (including a glazed chintz comparison), devore/burnout, and flock print. Existing moire, madras, textile-label and stain guides are linked instead of recreated. No separate brocade, batik or mercerization entry in this batch.
@@ -2281,7 +2281,16 @@ Branch: codex/vevo-content-batch-54
 - Prepared Slovak source and HTML have 3034-3112 visible words per article, 32-33 H2s, two responsive tables, 13 styled blocks, 12 authored FAQs and two conditional shopping buttons. Fixed prices, malformed HTML and public editorial jargon are forbidden. Topic-specific examples were added after the initial depth check rejected shorter drafts; the 3000-word gate was retained.
 - Direct preflight passed all 23 unique destinations and all four unused slugs. The GWU Textile Museum, MFA CAMEO and CDC/NIOSH sites responded with HTTP 403 to the direct checker; a commercial transfer reference returned 429. Those links were removed rather than allowlisted. Retained evidence includes Australian Museum, CottonWorks, AATCC, GINETEX, conservation guidance and published textile studies.
 - The full check passed 55 tests and all batch guards. The read-only repo-local MCP dry run passed for all four candidates against 630 Blog posts. The current official BiznisWeb News-block guidance was reviewed before mutation.
-- Next exact step: re-run the committed phrase scan and target readback, create and delete the hidden slug/HTML smoke post, then publish once with the resumable report and verify all four independently on admin, public web and mobile.
+- Prepared commit `749d431` is pushed; [PR #689](https://github.com/vzeman/biznisweb/pull/689) targets `codex/vevo-content-batch-57`. No direct main changes.
+- Confirmed VEVO account and API host `vevo.flox.sk`, public site `www.vevo.sk`, Slovak Blog page `309` and visible non-global News block `765`. Disposable hidden smoke post `3240` preserved the exact slug and rich HTML, stayed inactive/public 404, and was deleted with no admin or public residue.
+- One resumable hidden-first MCP publication completed; each post is active and independently verified at its exact public URL:
+  - `3241`: https://www.vevo.sk/n/co-je-ikat-ako-vznika-vzor-v-priadzi-a-ako-sa-starat-o-latku
+  - `3242`: https://www.vevo.sk/n/co-je-kalandrovana-tkanina-ako-vznika-hladky-povrch-a-lesk
+  - `3243`: https://www.vevo.sk/n/co-je-devore-preco-ma-latka-priesvitny-vzor-a-ako-ju-cistit
+  - `3244`: https://www.vevo.sk/n/co-je-flockova-potlac-ako-chranit-zamatovy-motiv-pri-prani
+- The final admin scan found exactly one active match per topic in 634 Blog posts, none in FAQ or glossary. All four public URLs returned HTTP 200 without redirects, and 23 outgoing destinations returned HTTP 200. Public word counts were 3114, 3036, 3049 and 3041. All retained two responsive tables, two product/category buttons and 13 styled blocks, with no short paragraphs or escaped HTML.
+- Live mobile layout passed on all four URLs at 390x844: the article column is 351px, tables scroll in their containers, buttons fit, and the page has no horizontal overflow. A screenshot of the first article was inspected. The temporary headless context and browser were closed; no dev server was started.
+- Postpublication checks: 55 tests pass; the project audit found 884 merged records, zero project blockers and only the known stale global MCP registration warning. The explicit repo-local MCP remained operational. Use independently regenerable reports in `exports/` and the canonical URLs above to recover state; never repeat creation because a local report is missing.
 
 ## Known Issues
 
@@ -2319,7 +2328,7 @@ Branch: codex/vevo-content-batch-54
 
 For the next VEVO work:
 
-1. Start batch 58 only after refreshing the merged Blog, FAQ, glossary, RSS and local catalog; do not reuse any canonical subject or alias reserved through batch 57.
+1. Start batch 59 only after refreshing the merged Blog, FAQ, glossary, RSS and local catalog; do not reuse any canonical subject or alias reserved through batch 58, including ikat/ikkat, calendering, devore/burnout and flock print.
 2. Explore a broad candidate pool first, run exact live-admin phrase scans and the duplicate guard, and manually resolve every `REVIEW` result before selecting a small quality batch.
 3. Keep the established depth, evidence, rich-HTML, conditional product/category recommendation and no-fixed-price gates; publish only after direct-link preflight and a disposable hidden slug/rich-HTML smoke.
 4. Preserve the postpublication distinction: run the candidate duplicate guard before mutation, then use project audit plus exact admin readback after publication so the newly created canonical URLs are not misclassified as pre-existing duplicates.
