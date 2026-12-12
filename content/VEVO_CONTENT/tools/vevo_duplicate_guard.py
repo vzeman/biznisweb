@@ -208,6 +208,18 @@ DEFINITION_HEAD_ALIASES = {
     "heat set pleats": "plise a krcena uprava",
     "krcena uprava": "plise a krcena uprava",
     "plise a krcena uprava": "plise a krcena uprava",
+    "ikkat": "ikat",
+    "ikatova tkanina": "ikat",
+    "kalandrovany textil": "kalandrovana tkanina",
+    "kalandrovanie textilu": "kalandrovana tkanina",
+    "calendered fabric": "kalandrovana tkanina",
+    "devore latka": "devore",
+    "burnout fabric": "devore",
+    "burn out fabric": "devore",
+    "ausbrenner": "devore",
+    "flokovana potlac": "flockova potlac",
+    "flock print": "flockova potlac",
+    "flokova potlac": "flockova potlac",
 }
 
 

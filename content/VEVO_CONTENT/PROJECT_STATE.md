@@ -2273,6 +2273,16 @@ Branch: codex/vevo-content-batch-54
 - Final project audit reports a merged live catalog of `880` records, zero duplicate-title groups, zero invalid slugs, both publication reports green and `block_count=0`. The stale global MCP registration remains a non-blocking warning; this batch deliberately used the explicit repo-local script whose account, block, hidden smoke and final readback all passed.
 - Prepared-content commit `f19a580e` and publication verification commit `33dfea70` are pushed on `codex/vevo-content-batch-57`. Stacked PR `#650` targets `codex/vevo-content-batch-56`; `env-check`, `secret-scan`, `security-baseline` and `observability-baseline` passed.
 
+## Batch 58 Decorative Textile Techniques - Prepared 2026-12-12
+
+- Repo: `vzeman/biznisweb`; branch: `codex/vevo-content-batch-58`, stacked on batch 57 at `ce1b133d`. The shared checkout's fetch failed on a missing object in a Codex checkpoint ref. No refs or local work were changed there. A clean clone on D: passed fetch, status and pull-rebase; the Windows junction and storage cutover evidence were verified without moving or deleting anything.
+- Selected subjects: ikat, calendered fabric (including a glazed chintz comparison), devore/burnout, and flock print. Existing moire, madras, textile-label and stain guides are linked instead of recreated. No separate brocade, batik or mercerization entry in this batch.
+- Prepublication duplicate guard: four OK from 883 merged records. The exploratory title/slug scan covered 630 Blog (765), 177 FAQ (774) and 95 glossary (1905) posts and returned no subject matches. Canonical alias regression covers English and Slovak variants; printed ikat-look, moire, conventional velvet and embroidery remain distinct.
+- Prepared Slovak source and HTML have 3034-3112 visible words per article, 32-33 H2s, two responsive tables, 13 styled blocks, 12 authored FAQs and two conditional shopping buttons. Fixed prices, malformed HTML and public editorial jargon are forbidden. Topic-specific examples were added after the initial depth check rejected shorter drafts; the 3000-word gate was retained.
+- Direct preflight passed all 23 unique destinations and all four unused slugs. The GWU Textile Museum, MFA CAMEO and CDC/NIOSH sites responded with HTTP 403 to the direct checker; a commercial transfer reference returned 429. Those links were removed rather than allowlisted. Retained evidence includes Australian Museum, CottonWorks, AATCC, GINETEX, conservation guidance and published textile studies.
+- The full check passed 55 tests and all batch guards. The read-only repo-local MCP dry run passed for all four candidates against 630 Blog posts. The current official BiznisWeb News-block guidance was reviewed before mutation.
+- Next exact step: re-run the committed phrase scan and target readback, create and delete the hidden slug/HTML smoke post, then publish once with the resumable report and verify all four independently on admin, public web and mobile.
+
 ## Known Issues
 
 - The initial VEVO snapshot migration and batch 43 work are isolated on `codex/vevo-content-batch-43`; they are not part of `main` until the branch is reviewed and merged through a pull request.
