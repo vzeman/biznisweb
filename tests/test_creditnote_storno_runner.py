@@ -74,7 +74,17 @@ class CreditnoteStandaloneRunnerTests(unittest.TestCase):
         self.assertTrue(result["creditnote_scan_complete"])
         self.assertFalse(result["skipped_locked"])
         self.assertEqual(1, result["updated_orders"])
-        self.assertEqual("CreditnoteStandaloneRunSucceeded", self.metric.call_args_list[-1].args[0])
+        self.assertEqual([(call.args[0], call.args[1]) for call in self.metric.call_args_list], [
+            ("CreditnoteStandaloneReviewRequiredOrders", 0), ("CreditnoteStandaloneRunSucceeded", 1),
+        ])
+        self.assertEqual({name: printed[name] for name in (
+            "fetched_creditnotes", "exported_creditnotes", "creditnoted_orders", "checked_orders",
+            "eligible_orders", "updated_orders", "failed_orders", "partial_creditnote_orders", "audit_error_orders",
+        )}, {
+            "fetched_creditnotes": 3, "exported_creditnotes": 3, "creditnoted_orders": 2, "checked_orders": 2,
+            "eligible_orders": 1, "updated_orders": 1, "failed_orders": 0, "partial_creditnote_orders": 0,
+            "audit_error_orders": 0,
+        })
         self.assertTrue(all(call.args[3]["metric_run_mode"] == "live" for call in self.metric.call_args_list))
 
     def test_vevo_dry_run_has_separate_metrics_and_never_opens_state(self):
@@ -137,6 +147,11 @@ class CreditnoteStandaloneRunnerTests(unittest.TestCase):
                     _, error, summary, text = self.invoke(dry_run=dry)
                     self.assert_failed(error, summary)
                     self.assertTrue(summary["creditnote_scan_complete"])
+                    self.assertEqual([(call.args[0], call.args[1]) for call in self.metric.call_args_list], [
+                        ("CreditnoteStandaloneReviewRequiredOrders", result.review_required_orders),
+                        ("CreditnoteStandaloneRunFailed", 1),
+                    ])
+                    self.assertEqual(1, summary["audit_error_orders" if field == "audit_errors" else field])
                     self.assertNotIn("private-order", text)
                     self.assertNotIn("private-reason", text)
 
