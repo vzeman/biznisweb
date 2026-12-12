@@ -156,34 +156,7 @@ def run_invoice_runner(args: argparse.Namespace) -> Dict[str, Any]:
         return {"project": project, "enabled": True, "dry_run": args.dry_run,
                 "skipped_locked": True, "invoice_scan_complete": False}
 
-    put_metric("InvoiceStandaloneMatchedOrders", summary.matched_orders, project, reporting_defaults)
-    put_metric("InvoiceStandaloneSkippedZeroTotal", summary.skipped_zero_total_orders, project, reporting_defaults)
-    put_metric("InvoiceStandaloneSkippedNonCOD", summary.skipped_non_cod_orders, project, reporting_defaults)
-    put_metric("InvoiceStandaloneCreated", summary.created_invoices, project, reporting_defaults)
-    put_metric("InvoiceStandaloneCreateFailures", summary.failed_invoices, project, reporting_defaults)
-    put_metric("InvoiceStandaloneEmailed", summary.emailed_invoices, project, reporting_defaults)
-    put_metric("InvoiceStandaloneEmailFailures", summary.failed_invoice_emails, project, reporting_defaults)
-    put_metric("InvoiceStandaloneMissingInvoiceIds", summary.missing_invoice_ids, project, reporting_defaults)
-    put_metric(
-        "InvoiceStandaloneStatusReconciliationCandidates",
-        summary.invoice_status_reconciliation_candidates,
-        project,
-        reporting_defaults,
-    )
-    put_metric(
-        "InvoiceStandaloneStatusesReconciled",
-        summary.reconciled_invoice_statuses,
-        project,
-        reporting_defaults,
-    )
-    put_metric(
-        "InvoiceStandaloneStatusReconciliationFailures",
-        summary.failed_invoice_status_reconciliations,
-        project,
-        reporting_defaults,
-    )
-    put_metric("InvoiceStandaloneScanComplete", int(getattr(summary, "invoice_scan_complete", True)), project, reporting_defaults)
-    put_metric("InvoiceStandaloneScanPages", getattr(summary, "invoice_scan_pages", 0), project, reporting_defaults)
+    # Keep per-run diagnostics in the summary log and publish health and review metrics.
     put_metric("InvoiceStandaloneReviewedClosed", getattr(summary, "reviewed_closed_invoice_obligations", 0), project, reporting_defaults)
     put_metric("InvoiceStandaloneReviewedClosureReview", getattr(summary, "reviewed_invoice_obligation_reviews", 0), project, reporting_defaults)
     put_metric("InvoiceStandaloneBacklogPending", getattr(summary, "pending_invoice_operations", 0), project, reporting_defaults)
@@ -203,7 +176,9 @@ def run_invoice_runner(args: argparse.Namespace) -> Dict[str, Any]:
         f"statuses_reconciled={summary.reconciled_invoice_statuses} "
         f"status_reconciliation_failed={summary.failed_invoice_status_reconciliations} "
         f"skipped_zero_total={summary.skipped_zero_total_orders} "
-        f"skipped_non_cod={summary.skipped_non_cod_orders}"
+        f"skipped_non_cod={summary.skipped_non_cod_orders} "
+        f"scan_complete={int(getattr(summary, 'invoice_scan_complete', True))} "
+        f"scan_pages={getattr(summary, 'invoice_scan_pages', 0)}"
     )
 
     if (
