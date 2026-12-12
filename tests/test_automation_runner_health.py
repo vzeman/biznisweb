@@ -1,3 +1,4 @@
+import json
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -21,7 +22,7 @@ def summary(**overrides):
 
 class AutomationRunnerHealthTests(unittest.TestCase):
     def run_summary(self, result, dry_run=False):
-        args = invoice_runner.parse_args(["--project", "roy"] + (["--dry-run"] if dry_run else []))
+        args = invoice_runner.parse_args(["--project", result.project] + (["--dry-run"] if dry_run else []))
         with patch.object(invoice_runner, "load_project_env"), \
              patch.object(invoice_runner, "load_project_settings", return_value={"invoice_generation": {"enabled": True}}), \
              patch.object(invoice_runner, "resolve_reporting_defaults", return_value={"cloudwatch_namespace": "Test"}), \
@@ -56,7 +57,6 @@ class AutomationRunnerHealthTests(unittest.TestCase):
             _, error, calls = self.run_summary(result)
         self.assertIsNone(error)
         self.assertCountEqual([c.args[0] for c in calls], [
-            "InvoiceStandaloneReviewedClosed", "InvoiceStandaloneReviewedClosureReview",
             "InvoiceStandaloneBacklogPending", "InvoiceStandaloneAmbiguousOperations",
             "InvoiceStandaloneFullScanAgeHours", "InvoiceStandaloneReviewRequired",
             "InvoiceStandaloneRunSucceeded",
@@ -87,11 +87,42 @@ class AutomationRunnerHealthTests(unittest.TestCase):
                                                          reviewed_invoice_obligation_reviews=0))
         self.assertIsNone(error)
         values = {c.args[0]: c.args[1] for c in calls}
-        self.assertEqual(1, values["InvoiceStandaloneReviewedClosed"])
         self.assertEqual(0, values["InvoiceStandaloneBacklogPending"])
-        self.assertEqual(0, values["InvoiceStandaloneReviewedClosureReview"])
         self.assertEqual(1, returned["reviewed_closed_invoice_obligations"])
         self.assertEqual(0, returned["reviewed_invoice_obligation_reviews"])
+
+    def test_review_counts_logged_without_order_details_on_success_and_failure(self):
+        for project in ("roy", "vevo"):
+            for dry in (False, True):
+                for failed in (0, 1):
+                    with self.subTest(project=project, dry=dry, failed=failed):
+                        result = summary(project=project, dry_run=dry, failed_invoices=failed,
+                                         reviewed_closed_invoice_obligations=3,
+                                         reviewed_invoice_obligation_reviews=2,
+                                         invoice_status_review_required=5, order_numbers=["private"])
+                        with patch("builtins.print") as output:
+                            returned, error, calls = self.run_summary(result, dry)
+                        events = [json.loads(c.args[0]) for c in output.call_args_list
+                                  if c.args and c.args[0].startswith("{")]
+                        self.assertEqual(events, [{
+                            "event": "invoice_review_counts",
+                            "project": project,
+                            "run_mode": "dry-run" if dry else "live",
+                            "reviewed_closed_invoice_obligations": 3,
+                            "reviewed_invoice_obligation_reviews": 2,
+                        }])
+                        values = {c.args[0]: c.args[1] for c in calls}
+                        self.assertNotIn("InvoiceStandaloneReviewedClosed", values)
+                        self.assertNotIn("InvoiceStandaloneReviewedClosureReview", values)
+                        self.assertEqual(5, values["InvoiceStandaloneReviewRequired"])
+                        if failed:
+                            self.assertIsInstance(error, RuntimeError)
+                            self.assertEqual(1, values["InvoiceStandaloneRunFailed"])
+                        else:
+                            self.assertIsNone(error)
+                            self.assertEqual(1, values["InvoiceStandaloneRunSucceeded"])
+                            self.assertEqual(3, returned["reviewed_closed_invoice_obligations"])
+                            self.assertEqual(2, returned["reviewed_invoice_obligation_reviews"])
 
     @patch("boto3.client")
     def test_diagnostic_metrics_cannot_satisfy_live_alarm(self, client):
