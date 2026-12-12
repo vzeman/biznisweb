@@ -93,19 +93,7 @@ def run_unpaid_cancellation_runner(args: argparse.Namespace) -> Dict[str, Any]:
             dry_run=args.dry_run,
             project_settings=project_settings,
         )
-        counters = {
-            "OrdersScanned": summary.total_orders_scanned,
-            "EligibleOrders": summary.eligible_orders,
-            "UpdatedOrders": summary.updated_orders,
-            "RecoveryCandidates": summary.recovery_candidates,
-            "RecoveredOrders": summary.recovered_orders,
-            "RecoveryFailedOrders": summary.recovery_failed_orders,
-            "RecheckedOrders": summary.rechecked_orders,
-            "FailedOrders": summary.failed_orders,
-            "ReviewRequiredOrders": summary.review_required_orders,
-        }
-        for name, value in counters.items():
-            put_metric("UnpaidCancellation" + name, value, project, reporting_defaults)
+        # Preserve every diagnostic count in the same summary on both successful and failed scans.
         print("UNPAID_CANCELLATION_SUMMARY " + json.dumps(summary.as_dict(), ensure_ascii=False, sort_keys=True))
         if summary.failed_orders or summary.scan_limit_reached or summary.scan_stop_reason not in {"", "api_exhausted"}:
             raise RuntimeError(f"Unpaid order cancellation failed or requires review in project '{project}'")

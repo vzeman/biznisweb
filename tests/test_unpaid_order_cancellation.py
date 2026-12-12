@@ -779,7 +779,9 @@ class CancellationRunnerHealthTests(unittest.TestCase):
     def test_completed_scan_reports_success_with_correct_run_mode(self):
         for dry_run in (False, True):
             summary = UnpaidCancellationSummary(project="roy", enabled=True, dry_run=dry_run,
-                reference_date="2026-05-27", cutoff_date="2026-05-13", target_status_name="Cancelled", scan_stop_reason="api_exhausted")
+                reference_date="2026-05-27", cutoff_date="2026-05-13", target_status_name="Cancelled",
+                scan_stop_reason="api_exhausted", total_orders_scanned=23, eligible_orders=2,
+                updated_orders=0 if dry_run else 2, recovery_candidates=3, rechecked_orders=5)
             self.assert_runner_metrics(summary, dry_run, expect_failure=False)
 
     def assert_runner_metrics(self, summary, dry_run, *, expect_failure):
@@ -788,15 +790,17 @@ class CancellationRunnerHealthTests(unittest.TestCase):
             "unpaid_order_cancellation_runner.resolve_reporting_defaults", return_value={}
         ), patch("unpaid_order_cancellation_runner.run_unpaid_order_cancellation", return_value=summary), patch(
             "unpaid_order_cancellation_runner.put_metric"
-        ) as metric, patch("builtins.print"):
+        ) as metric, patch("builtins.print") as output:
             if expect_failure:
                 with self.assertRaises(RuntimeError):
                     run_unpaid_cancellation_runner(args)
             else:
                 run_unpaid_cancellation_runner(args)
-        names = [call.args[0] for call in metric.call_args_list]
-        self.assertEqual(not expect_failure, "UnpaidCancellationRunSucceeded" in names)
-        self.assertEqual(expect_failure, "UnpaidCancellationRunFailed" in names)
+        expected = "UnpaidCancellationRunFailed" if expect_failure else "UnpaidCancellationRunSucceeded"
+        self.assertEqual([(expected, 1)], [(call.args[0], call.args[1]) for call in metric.call_args_list])
+        prefix = "UNPAID_CANCELLATION_SUMMARY "
+        summaries = [json.loads(c.args[0].removeprefix(prefix)) for c in output.call_args_list if c.args[0].startswith(prefix)]
+        self.assertEqual([summary.as_dict()], summaries)
         for call in metric.call_args_list:
             self.assertEqual("dry-run" if dry_run else "live", call.args[3]["metric_run_mode"])
 
