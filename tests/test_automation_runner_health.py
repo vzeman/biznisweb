@@ -36,8 +36,8 @@ class AutomationRunnerHealthTests(unittest.TestCase):
 
     def test_incomplete_or_failed_run_never_emits_success_even_in_dry_run(self):
         for failure in (dict(failed_invoices=1), dict(failed_invoice_emails=1),
-                        dict(missing_invoice_ids=1), dict(invoice_scan_complete=False),
-                        dict(ambiguous_invoice_operations=1)):
+                        dict(missing_invoice_ids=1), dict(failed_invoice_status_reconciliations=1),
+                        dict(invoice_scan_complete=False), dict(ambiguous_invoice_operations=1)):
             for dry in (False, True):
                 with self.subTest(failure=failure, dry=dry):
                     _, error, calls = self.run_summary(summary(**failure), dry)
@@ -46,6 +46,27 @@ class AutomationRunnerHealthTests(unittest.TestCase):
                     self.assertNotIn("InvoiceStandaloneRunSucceeded", names)
                     self.assertEqual(names.count("InvoiceStandaloneRunFailed"), 1)
                     self.assertTrue(all(c.args[3]["metric_run_mode"] == ("dry-run" if dry else "live") for c in calls))
+
+    def test_invoice_diagnostics_are_logged_and_health_metrics_are_preserved(self):
+        result = summary(matched_orders=12, created_invoices=4, emailed_invoices=3,
+                         skipped_zero_total_orders=1, skipped_non_cod_orders=7,
+                         invoice_status_reconciliation_candidates=5, reconciled_invoice_statuses=2,
+                         invoice_scan_pages=6)
+        with patch("builtins.print") as output:
+            _, error, calls = self.run_summary(result)
+        self.assertIsNone(error)
+        self.assertCountEqual([c.args[0] for c in calls], [
+            "InvoiceStandaloneReviewedClosed", "InvoiceStandaloneReviewedClosureReview",
+            "InvoiceStandaloneBacklogPending", "InvoiceStandaloneAmbiguousOperations",
+            "InvoiceStandaloneFullScanAgeHours", "InvoiceStandaloneReviewRequired",
+            "InvoiceStandaloneRunSucceeded",
+        ])
+        output.assert_any_call(
+            "Standalone invoice summary: matched=12 created=4 failed=0 emailed=3 "
+            "email_failed=0 missing_invoice_ids=0 status_reconciliation_candidates=5 "
+            "statuses_reconciled=2 status_reconciliation_failed=0 skipped_zero_total=1 "
+            "skipped_non_cod=7 scan_complete=1 scan_pages=6"
+        )
 
     def test_busy_lease_is_neither_success_nor_failed_run(self):
         result, error, calls = self.run_summary(summary(skipped_locked=True, invoice_scan_complete=False))
